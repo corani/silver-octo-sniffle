@@ -1,5 +1,7 @@
 #!/bin/bash 
 
+set -o pipefail
+
 prog=$(realpath "$0")
 root=$(dirname "$prog")
 
@@ -21,8 +23,8 @@ function do_echo {
     time "$@"
     code=$?
     if [ $code -ne 0 ]; then
-        rc=$code
-        echo "[ERROR] return code $rc"
+        echo "[ERROR] return code $code"
+        exit "$code"
     fi
 }
 
@@ -58,7 +60,7 @@ function go_unit_test {
 
     do_echo go test -v -timeout 1m "${opts[@]}" \
         -cover -coverpkg=./... -coverprofile=gen/cover.out \
-        ./... | tee gen/test.out
+        ./... | tee gen/test.out || exit $?
     sed -n -e '/^FAIL.*/p' -e '/^--- FAIL/p' gen/test.out > gen/summary.out
 
     coverage=$(go tool cover -func gen/cover.out | tail -1 | cut -d ')' -f2 | tr -d "[:space:]")
